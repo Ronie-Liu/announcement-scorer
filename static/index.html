@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上市公司公告查询系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f0f2f5; min-height: 100vh; }
+
+        .login-page { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #1a73e8, #0d47a1); }
+        .login-box { background: #fff; border-radius: 12px; padding: 40px; width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+        .login-box h1 { text-align: center; font-size: 22px; color: #1a73e8; margin-bottom: 8px; }
+        .login-box p { text-align: center; font-size: 13px; color: #888; margin-bottom: 28px; }
+        .login-box .form-group { margin-bottom: 18px; }
+        .login-box label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 6px; }
+        .login-box input { width: 100%; height: 42px; padding: 0 14px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 14px; outline: none; transition: border-color .2s; }
+        .login-box input:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
+        .login-box .btn-login { width: 100%; height: 44px; background: #1a73e8; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s; margin-top: 8px; }
+        .login-box .btn-login:hover { background: #1557b0; }
+        .login-box .btn-login:disabled { background: #a0c4f1; cursor: not-allowed; }
+        .login-error { background: #fef2f2; color: #b91c1c; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; display: none; }
+
+        .app-page { display: none; }
+        .app-page.active { display: block; }
+
+        .header { background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #fff; padding: 18px 0; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+        .header-inner { max-width: 1500px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header p { font-size: 13px; opacity: .85; margin-top: 2px; }
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        .header-right .user-info { font-size: 13px; opacity: .9; }
+        .header-right .btn-logout { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.3); padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; transition: background .2s; }
+        .header-right .btn-logout:hover { background: rgba(255,255,255,.25); }
+
+        .nav { background: #fff; border-bottom: 1px solid #e0e0e0; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+        .nav-inner { max-width: 1500px; margin: 0 auto; padding: 0 20px; display: flex; gap: 0; }
+        .nav a { display: inline-block; padding: 14px 24px; font-size: 15px; color: #555; text-decoration: none; border-bottom: 3px solid transparent; transition: all .2s; font-weight: 500; }
+        .nav a:hover { color: #1a73e8; background: #f8f9ff; }
+        .nav a.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+
+        .container { max-width: 1500px; margin: 24px auto; padding: 0 20px; padding-bottom: 40px; }
+
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 24px; margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        .card-header h2 { font-size: 17px; color: #1a1a1a; display: flex; align-items: center; gap: 8px; }
+        .card-header .arrow { transition: transform .25s; font-size: 12px; color: #888; }
+        .card-header.collapsed .arrow { transform: rotate(-90deg); }
+        .card-body { margin-top: 20px; }
+        .card-body.hidden { display: none; }
+
+        .form-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 14px; font-weight: 500; color: #333; margin-bottom: 6px; }
+        .form-group input, .form-group select { height: 40px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 14px; color: #333; outline: none; transition: border-color .2s; min-width: 160px; background: #fff; }
+        .form-group input:focus, .form-group select:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
+
+        .btn { height: 40px; padding: 0 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .btn-primary { background: #1a73e8; color: #fff; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-primary:disabled { background: #a0c4f1; cursor: not-allowed; }
+        .btn-warning { background: #e68a00; color: #fff; }
+        .btn-warning:hover { background: #c57400; }
+        .btn-warning:disabled { background: #f5c88a; cursor: not-allowed; }
+        .btn-outline { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+        .btn-outline:hover { background: #e8f0fe; }
+        .btn-sm { height: 32px; padding: 0 14px; font-size: 13px; }
+
+        .config-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+
+        .framework-section { margin-bottom: 20px; }
+        .framework-section h3 { font-size: 15px; color: #1a73e8; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+        .fw-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+        .fw-row .fw-field { display: flex; flex-direction: column; }
+        .fw-row .fw-field label { font-size: 13px; color: #666; margin-bottom: 4px; }
+        .fw-row .fw-field input { height: 34px; padding: 0 10px; border: 1px solid #d0d5dd; border-radius: 4px; font-size: 13px; width: 140px; }
+        .fw-example-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        .fw-example-table th { background: #f8f9fa; padding: 8px 10px; text-align: left; border: 1px solid #e0e0e0; font-weight: 600; }
+        .fw-example-table td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+        .fw-example-table td input { width: 100%; border: 1px solid transparent; padding: 4px 6px; font-size: 13px; background: transparent; border-radius: 3px; }
+        .fw-example-table td input:focus { border-color: #1a73e8; background: #fff; outline: none; }
+        .fw-guide-text { width: 100%; min-height: 60px; border: 1px solid #d0d5dd; border-radius: 4px; padding: 8px; font-size: 13px; font-family: inherit; resize: vertical; margin-top: 6px; }
+
+        .prompt-editor { width: 100%; min-height: 100px; border: 1px solid #d0d5dd; border-radius: 6px; padding: 12px; font-size: 14px; font-family: inherit; resize: vertical; }
+
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+        .info-bar .count { font-size: 14px; color: #666; }
+        .info-bar .count strong { color: #1a73e8; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .table-wrapper { overflow-x: auto; max-height: 65vh; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1100px; }
+        thead th { background: #f8f9fa; color: #444; font-weight: 600; padding: 10px 12px; text-align: left; border-bottom: 2px solid #e0e0e0; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+        thead th.cb-col { width: 40px; text-align: center; }
+        thead th.score-col { width: 80px; text-align: center; }
+        tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #333; vertical-align: middle; }
+        tbody td.cb-col { text-align: center; }
+        tbody td.score-col { text-align: center; font-weight: 700; }
+        tbody tr:hover { background: #f8f9ff; }
+        tbody tr.selected { background: #e8f0fe; }
+        tbody td a { color: #1a73e8; text-decoration: none; }
+        tbody td a:hover { text-decoration: underline; }
+        .score-positive { color: #d4351c; }
+        .score-negative { color: #0f9d58; }
+        .score-neutral { color: #888; }
+        .score-cell { cursor: pointer; position: relative; font-size: 15px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+        .score-cell:hover { filter: brightness(1.1); }
+        .score-positive { background: #e8f5e9; color: #d4351c; }
+        .score-negative { background: #fce4ec; color: #0f9d58; }
+        .score-neutral { background: #f5f5f5; color: #888; }
+
+        .score-detail-panel { margin-top: 20px; }
+        .score-detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 14px; }
+        .score-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+        .score-card-header { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .score-card-header h4 { font-size: 13px; color: #333; line-height: 1.5; flex: 1; min-width: 200px; margin: 0; }
+        .score-card-score { font-size: 28px; font-weight: 800; padding: 4px 14px; border-radius: 8px; }
+        .score-card-body { padding: 0 18px 16px; }
+        .score-dim-card { background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+        .score-dim-card .dim-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .score-dim-card .dim-name { font-size: 13px; font-weight: 600; color: #333; }
+        .score-dim-card .dim-score { font-size: 15px; font-weight: 700; }
+        .score-dim-card .dim-reason { font-size: 12px; color: #666; line-height: 1.5; margin-top: 4px; }
+        .score-signals { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+        .score-signal-item { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+        .signal-green { background: #e8f5e9; color: #2e7d32; }
+        .signal-yellow { background: #fff8e1; color: #f57f17; }
+        .signal-red { background: #fce4ec; color: #c62828; }
+        .score-meta-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #888; margin: 8px 0; }
+        .score-meta-row span { background: #f5f5f5; padding: 2px 8px; border-radius: 4px; }
+        .score-risk-box { background: #fff5f5; border: 1px solid #ffcdd2; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #c62828; line-height: 1.5; margin-top: 8px; }
+        .score-summary-box { background: #f0f7ff; border: 1px solid #bbdefb; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #1565c0; line-height: 1.6; margin-top: 8px; }
+
+        .score-modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 999; justify-content: center; align-items: center; }
+        .score-modal-overlay.show { display: flex; }
+        .score-modal { background: #fff; border-radius: 12px; width: 740px; max-width: 95vw; max-height: 85vh; overflow-y: auto; box-shadow: 0 12px 48px rgba(0,0,0,.2); padding: 28px; }
+        .score-modal h2 { font-size: 15px; color: #1a1a1a; margin-bottom: 6px; line-height: 1.5; }
+        .score-modal .close-btn { float: right; background: none; border: none; font-size: 24px; cursor: pointer; color: #888; line-height: 1; padding: 0; }
+        .score-modal .close-btn:hover { color: #333; }
+
+        .trend-panel { margin-top: 24px; }
+        .trend-chart-wrap { background: #fff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 16px; position: relative; overflow-x: auto; }
+        .trend-legend { display: flex; gap: 16px; font-size: 12px; color: #888; margin-bottom: 8px; }
+        .trend-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+        .trend-legend .legend-pos::before { background: #d4351c; }
+        .trend-legend .legend-neg::before { background: #0f9d58; }
+        .trend-legend .legend-zero::before { background: #ccc; }
+
+        .loading { text-align: center; padding: 40px; color: #999; }
+        .loading::after { content: ""; display: inline-block; width: 20px; height: 20px; border: 2px solid #ddd; border-top-color: #1a73e8; border-radius: 50%; animation: spin .6s linear infinite; margin-left: 10px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+        .error { background: #fef2f2; color: #b91c1c; padding: 12px 16px; border-radius: 6px; font-size: 14px; margin-bottom: 16px; display: none; }
+        .success { background: #f0fdf4; color: #166534; padding: 12px 16px; border-radius: 6px; font-size: 14px; margin-bottom: 16px; display: none; }
+
+        .score-progress { margin-top: 10px; font-size: 13px; color: #666; }
+        .score-progress .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+        .score-progress .progress-fill { height: 100%; background: #1a73e8; border-radius: 3px; transition: width .3s; }
+
+        .debug-panel { margin-top: 16px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; display: none; }
+        .debug-panel .debug-header { background: #f8f9fa; padding: 12px 16px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; color: #333; user-select: none; }
+        .debug-panel .debug-header .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; color: #fff; }
+        .badge-ok { background: #0f9d58; }
+        .badge-warn { background: #e68a00; }
+        .badge-err { background: #d32f2f; }
+        .debug-body { padding: 16px; display: none; max-height: 55vh; overflow-y: auto; }
+        .debug-body.show { display: block; }
+        .debug-item { margin-bottom: 16px; border: 1px solid #e8e8e8; border-radius: 6px; padding: 12px; }
+        .debug-item .debug-title { font-size: 13px; font-weight: 600; color: #1a73e8; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .debug-item .debug-title .status-tag { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+        .status-ok { background: #e8f5e9; color: #2e7d32; }
+        .status-warn { background: #fff3e0; color: #ef6c00; }
+        .status-err { background: #ffebee; color: #c62828; }
+        .debug-item pre { background: #1e1e1e; color: #d4d4d4; padding: 10px 14px; border-radius: 6px; font-size: 12px; line-height: 1.5; overflow-x: auto; max-height: 200px; white-space: pre-wrap; word-break: break-all; }
+        .debug-item .debug-scroll { max-height: 200px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 6px; padding: 10px 14px; font-size: 13px; line-height: 1.6; background: #fafafa; white-space: pre-wrap; word-break: break-all; }
+
+        .api-section summary { cursor: pointer; font-size: 15px; font-weight: 600; color: #333; padding: 8px 0; }
+        .api-section .api-content { margin-top: 16px; }
+        .api-section code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #d63384; }
+        .api-section pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+
+        .mode-toggle { display: flex; gap: 10px; margin-bottom: 14px; }
+        .mode-toggle label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; cursor: pointer; }
+        .mode-toggle input[type="radio"] { accent-color: #1a73e8; }
+
+        input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #1a73e8; }
+        .text-right { text-align: right; }
+        .mt-10 { margin-top: 10px; }
+        .gap-8 { gap: 8px; }
+    </style>
+</head>
+<body>
+
+<!-- ===== 登录页 ===== -->
+<div id="loginPage" class="login-page">
+    <div class="login-box">
+        <h1>📋 公告查询系统</h1>
+        <p>上市公司公告查询与大模型智能评分</p>
+        <div id="loginError" class="login-error"></div>
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="loginUsername" placeholder="输入用户名" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label>密码（六位数）</label>
+            <input type="password" id="loginPassword" placeholder="输入6位密码" maxlength="6" autocomplete="current-password">
+        </div>
+        <button class="btn-login" id="loginBtn" onclick="doLogin()">登 录</button>
+        <p style="text-align:center;font-size:12px;color:#aaa;margin-top:16px;">首次登录自动注册账号</p>
+    </div>
+
+    </div>
+</div>
+
+<!-- ===== 主应用 ===== -->
+<div id="appPage" class="app-page">
+    <div class="header">
+        <div class="header-inner">
+            <div>
+                <h1>上市公司公告查询系统</h1>
+                <p>基于 akshare 获取 A 股上市公司公告 · 支持大模型智能评分</p>
+            </div>
+            <div class="header-right">
+                <span class="user-info">👤 <span id="displayUsername"></span></span>
+                <button class="btn-logout" onclick="doLogout()">退出登录</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav">
+        <div class="nav-inner">
+            <a href="#home" data-page="home" class="active" onclick="navigateTo('home')">🏠 首页</a>
+            <a href="#config" data-page="config" onclick="navigateTo('config')">⚙️ 大模型配置与接口说明</a>
+            <a href="#framework" data-page="framework" onclick="navigateTo('framework')">📊 评分框架与Prompt</a>
+            <a href="#agent" data-page="agent" onclick="navigateTo('agent')">🤖 Agent对话</a>
+        </div>
+    </div>
+
+    <!-- ===== 首页 ===== -->
+    <div id="page-home" class="container app-page active">
+        <div id="errorBox" class="error"></div>
+        <div id="successBox" class="success"></div>
+
+        <div class="card">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="security">企业代码 *</label>
+                    <input type="text" id="security" placeholder="如：002553" value="002553">
+                </div>
+                <div class="form-group">
+                    <label for="beginDate">起始日期 *</label>
+                    <input type="date" id="beginDate">
+                </div>
+                <div class="form-group">
+                    <label for="endDate">结束日期 *</label>
+                    <input type="date" id="endDate">
+                </div>
+                <div class="form-group">
+                    <label for="symbol">公告类型</label>
+                    <select id="symbol">
+                        <option value="全部">全部</option>
+                        <option value="定期报告">定期报告</option>
+                        <option value="临时公告">临时公告</option>
+                        <option value="发行上市">发行上市</option>
+                        <option value="公司治理">公司治理</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sortOrder">日期排序</label>
+                    <select id="sortOrder">
+                        <option value="desc">最新在前 ↓</option>
+                        <option value="asc">最早在前 ↑</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="searchBtn" onclick="search()">🔍 查询公告</button>
+            </div>
+        </div>
+
+        <div class="card" id="resultCard" style="display:none;">
+            <div class="info-bar">
+                <div class="count" id="resultCount"></div>
+                <div class="btn-group">
+                    <button class="btn btn-warning btn-sm" id="scoreBtn" onclick="scoreSelected()" disabled>🧠 AI 评分（选中）</button>
+                    <button class="btn btn-outline btn-sm" onclick="exportData('csv')">📥 导出 CSV</button>
+                    <button class="btn btn-outline btn-sm" onclick="exportData('xlsx')">📥 导出 Excel</button>
+                </div>
+            </div>
+            <div id="scoreProgress" class="score-progress" style="display:none;">
+                <span id="scoreProgressText"></span>
+                <div class="progress-bar"><div class="progress-fill" id="scoreProgressFill" style="width:0%;"></div></div>
+            </div>
+
+            <div class="trend-panel" id="trendPanel" style="display:none;">
+                <div style="background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:16px;">
+                    <h3 style="font-size:16px;color:#1a1a1a;margin-bottom:12px;">📈 评分趋势图</h3>
+                    <div class="trend-legend">
+                        <span class="legend-pos">利好 (&gt;0)</span>
+                        <span class="legend-neg">利空 (&lt;0)</span>
+                        <span class="legend-zero">中性</span>
+                    </div>
+                    <div class="trend-chart-wrap">
+                        <canvas id="trendCanvas" style="width:100%;height:300px;"></canvas>
+                    </div>
+                    <div id="trendNoData" style="text-align:center;padding:40px;color:#999;font-size:14px;display:none;">暂无评分数据，评分后自动生成趋势图</div>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="cb-col"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()" title="全选/取消全选"></th>
+                            <th>代码</th>
+                            <th>名称</th>
+                            <th class="score-col">评分</th>
+                            <th>公告标题</th>
+                            <th>公告类型</th>
+                            <th>公告日期</th>
+                            <th>网址</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="score-detail-panel" id="scoreDetailPanel" style="display:none;">
+                <h3 style="font-size:16px;color:#1a1a1a;margin-bottom:12px;">📊 评分详情</h3>
+                <div class="score-detail-grid" id="scoreDetailGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 配置页 ===== -->
+    <div id="page-config" class="container app-page">
+        <div class="card">
+            <h2 style="font-size:17px;color:#1a1a1a;margin-bottom:20px;">🤖 大模型配置</h2>
+            <div class="config-grid">
+                <div class="form-group">
+                    <label for="llmProvider">模型提供商</label>
+                    <select id="llmProvider" onchange="onProviderChange()">
+                        <option value="deepseek">DeepSeek V4</option>
+                        <option value="qwen">通义千问（免费额度）</option>
+                        <option value="zhipu">智谱GLM（免费额度）</option>
+                        <option value="moonshot">Moonshot/Kimi（免费额度）</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="llmBaseUrl">API 地址</label>
+                    <input type="text" id="llmBaseUrl" placeholder="https://api.deepseek.com">
+                </div>
+                <div class="form-group">
+                    <label for="llmModel">模型名称</label>
+                    <input type="text" id="llmModel" placeholder="deepseek-v4-pro">
+                </div>
+                <div class="form-group">
+                    <label for="llmApiKey">API Key *</label>
+                    <input type="password" id="llmApiKey" placeholder="输入你的 API Key">
+                </div>
+                <div class="form-group">
+                    <label for="llmTemperature">Temperature</label>
+                    <input type="number" id="llmTemperature" value="0.3" min="0" max="2" step="0.1" style="width:100px;">
+                </div>
+                <div class="form-group">
+                    <label for="llmMaxTokens">Max Tokens</label>
+                    <input type="number" id="llmMaxTokens" value="4096" min="100" max="32768" step="100" style="width:120px;">
+                </div>
+            </div>
+
+            <div class="mode-toggle">
+                <label><input type="radio" name="providerMode" value="standard" checked> 标准模式</label>
+                <label><input type="radio" name="providerMode" value="agent"> Agent 模式（Anthropic兼容）</label>
+            </div>
+
+            <div id="agentUrlRow" style="display:none;margin-bottom:14px;">
+                <div class="form-group">
+                    <label for="agentBaseUrl">Agent Base URL</label>
+                    <input type="text" id="agentBaseUrl" placeholder="https://api.deepseek.com/anthropic" style="width:400px;">
+                </div>
+            </div>
+
+            <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#555;cursor:pointer;">
+                    <input type="checkbox" id="enableThinking" checked> 启用 Thinking（深度推理）
+                </label>
+                <div class="form-group" style="flex-direction:row;align-items:center;gap:6px;">
+                    <label style="margin:0;white-space:nowrap;">Reasoning Effort:</label>
+                    <select id="reasoningEffort" style="height:32px;padding:0 8px;font-size:13px;">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high" selected>High</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-sm" onclick="saveLLMConfig()">💾 保存配置</button>
+            <span id="llmStatus" style="margin-left:10px;font-size:13px;color:#888;"></span>
+        </div>
+
+        <div class="card">
+            <details class="api-section">
+                <summary>📡 API 接口说明（外部应用调用）</summary>
+                <div class="api-content">
+                    <h3 style="margin-bottom:12px;">1. 查询公告列表</h3>
+                    <p><strong>请求方式：</strong><code>GET</code></p>
+                    <p><strong>接口地址：</strong><code>/api/announcements</code></p>
+                    <p><strong>参数说明：</strong></p>
+                    <table style="margin:12px 0;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">参数名</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">类型</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">必填</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">说明</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">示例</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">security</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">企业代码</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">002553</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">begin_date</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">起始日期 YYYYMMDD</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">20250401</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">end_date</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">结束日期 YYYYMMDD</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">20260101</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">symbol</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">否</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">公告类型，默认"全部"</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">全部</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">sort_order</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">否</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">排序方式，desc/asc</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">desc</td></tr>
+                        </tbody>
+                    </table>
+                    <pre>GET /api/announcements?security=002553&begin_date=20250401&end_date=20260101&sort_order=desc</pre>
+
+                    <h3 style="margin:20px 0 12px;">2. 大模型评分</h3>
+                    <p><strong>请求方式：</strong><code>POST</code></p>
+                    <p><strong>接口地址：</strong><code>/api/llm/score?username=xxx</code></p>
+                    <pre>POST /api/llm/score?username=your_username
+Content-Type: application/json
+Body: {"announcements": [{"stock_code":"002553","company_name":"...","title":"...","notice_type":"...","notice_date":"...","url":"..."}]}</pre>
+
+                    <h3 style="margin:20px 0 12px;">3. 导出公告</h3>
+                    <p><strong>请求方式：</strong><code>GET</code></p>
+                    <p><strong>接口地址：</strong><code>/api/announcements/export</code></p>
+                    <pre>GET /api/announcements/export?security=002553&begin_date=20250401&end_date=20260101&fmt=csv</pre>
+
+                    <h3 style="margin:20px 0 12px;">4. 评分查询 / 保存</h3>
+                    <p><strong>保存评分：</strong><code>POST /api/scores?username=xxx</code></p>
+                    <pre>POST /api/scores?username=your_username
+Content-Type: application/json
+Body: {"security":"002553","scores":{"公告URL":{"composite_score":-33,...}}}</pre>
+                    <p><strong>加载评分：</strong><code>GET /api/scores?username=xxx&security=002553</code></p>
+                    <pre>GET /api/scores?username=your_username&security=002553</pre>
+
+                    <h3 style="margin:20px 0 12px;">5. 评分趋势数据</h3>
+                    <p><strong>请求方式：</strong><code>GET</code></p>
+                    <p><strong>接口地址：</strong><code>/api/trend</code></p>
+                    <table style="margin:12px 0;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">参数名</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">类型</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">必填</th><th style="padding:6px 12px;border:1px solid #e0e0e0;background:#f8f9fa;">说明</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">security</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">企业代码</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">begin_date</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">起始日期 YYYYMMDD</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">end_date</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">结束日期 YYYYMMDD</td></tr>
+                            <tr><td style="padding:6px 12px;border:1px solid #e8e8e8;">username</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">string</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">是</td><td style="padding:6px 12px;border:1px solid #e8e8e8;">用户名</td></tr>
+                        </tbody>
+                    </table>
+                    <pre>GET /api/trend?security=002553&begin_date=20250401&end_date=20260101&username=your_username</pre>
+                    <p style="font-size:12px;color:#888;margin-top:6px;">返回：<code>{"trend":[{"notice_date":"20250425","title":"...","composite_score":-33,"confidence":70,...}]}</code></p>
+
+                    <h3 style="margin:20px 0 12px;">6. Swagger 文档</h3>
+                    <p>启动后访问 <code>/docs</code> 查看完整的交互式 API 文档。</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- ===== 评分框架页 ===== -->
+    <div id="page-framework" class="container app-page">
+        <div class="card">
+            <h2 style="font-size:17px;color:#1a1a1a;margin-bottom:10px;">📊 评分框架（五维 + 交叉验证）</h2>
+            <p style="font-size:13px;color:#888;margin-bottom:16px;">
+                完整框架来自 <code>framework.md</code>（约660行），包含：前置过滤器、3P叙事过滤、期望跑步机校正、财务质量信号灯（5项）、护城河分析、叙事-数字匹配度乘数、置信度评估。修改权重后保存即可，评分 Prompt 会自动包含全部方法论。
+            </p>
+
+            <div class="fw-row" style="flex-wrap:wrap;gap:12px;margin-bottom:8px;">
+                <div class="fw-field" style="flex:1;min-width:100px;">
+                    <label>D1 叙事可信度</label>
+                    <input type="number" id="fw_w1" value="30" min="0" max="100" onchange="autoBalanceWeights(1)">
+                </div>
+                <div class="fw-field" style="flex:1;min-width:100px;">
+                    <label>D2 预期差</label>
+                    <input type="number" id="fw_w2" value="25" min="0" max="100" onchange="autoBalanceWeights(2)">
+                </div>
+                <div class="fw-field" style="flex:1;min-width:100px;">
+                    <label>D3 量化+质量</label>
+                    <input type="number" id="fw_w3" value="20" min="0" max="100" onchange="autoBalanceWeights(3)">
+                </div>
+                <div class="fw-field" style="flex:1;min-width:100px;">
+                    <label>D4 护城河</label>
+                    <input type="number" id="fw_w4" value="15" min="0" max="100" onchange="autoBalanceWeights(4)">
+                </div>
+                <div class="fw-field" style="flex:1;min-width:100px;">
+                    <label>D5 市场环境</label>
+                    <input type="number" id="fw_w5" value="10" min="0" max="100" onchange="autoBalanceWeights(5)">
+                </div>
+            </div>
+            <div id="fwWeightSum" style="font-size:12px;color:#888;margin-bottom:4px;">权重合计: 100%</div>
+            <button class="btn btn-primary btn-sm" onclick="saveFramework()">💾 保存权重</button>
+            <span id="fwStatus" style="margin-left:10px;font-size:13px;color:#888;"></span>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size:17px;color:#1a1a1a;margin-bottom:20px;">📝 大模型 Prompt 设置<span style="font-weight:400;color:#888;font-size:13px;">— 自定义额外评分要求</span></h2>
+            <p style="font-size:13px;color:#666;margin-bottom:8px;">此处输入的内容将作为"额外要求"附加到评分 Prompt 中，用于引导大模型按特定方向评分。</p>
+            <textarea class="prompt-editor" id="promptEditor" placeholder="例：请重点关注公司的现金流质量，对于经营性现金流为负的公司额外扣分..."></textarea>
+            <button class="btn btn-primary btn-sm mt-10" onclick="savePrompt()">💾 保存 Prompt</button>
+            <span id="promptStatus" style="margin-left:10px;font-size:13px;color:#888;"></span>
+        </div>
+    </div>
+
+    <!-- ===== Agent对话页 ===== -->
+    <div id="page-agent" class="container app-page">
+        <div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:500px;">
+            <h2 style="font-size:17px;color:#1a1a1a;margin-bottom:14px;">🤖 Agent 对话 — 可自主调用工具获取信息</h2>
+            <div style="font-size:12px;color:#888;margin-bottom:12px;">
+                可用工具：<code>fetch_webpage</code> 抓取网页 | <code>download_and_parse_pdf</code> 解析PDF | <code>search_announcement_by_id</code> 查公告
+            </div>
+            <div id="agentChatMessages" style="flex:1;overflow-y:auto;border:1px solid #e0e0e0;border-radius:8px;padding:16px;background:#fafafa;margin-bottom:12px;"></div>
+            <div id="agentChatLoading" style="display:none;text-align:center;color:#1a73e8;padding:8px;font-size:13px;">Agent 思考中...</div>
+            <div style="display:flex;gap:8px;">
+                <input type="text" id="agentChatInput" placeholder="输入消息，如：帮我分析公告 AN202604291821749092 的内容" style="flex:1;height:42px;padding:0 12px;border:1px solid #d0d5dd;border-radius:6px;font-size:14px;" onkeydown="if(event.key==='Enter')sendAgentMessage()">
+                <button class="btn btn-primary" onclick="sendAgentMessage()">发送</button>
+                <button class="btn btn-outline btn-sm" onclick="clearAgentChat()">清空</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="score-modal-overlay" id="scoreModalOverlay" onclick="this.classList.remove('show')">
+        <div class="score-modal" id="scoreModalContent" onclick="event.stopPropagation()"></div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let allData = [];
+    let lastParams = null;
+
+    const providerPresets = {
+        deepseek: { base_url: "https://api.deepseek.com", model: "deepseek-v4-pro", agent_base_url: "https://api.deepseek.com/anthropic" },
+        qwen: { base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", agent_base_url: "" },
+        zhipu: { base_url: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash", agent_base_url: "" },
+        moonshot: { base_url: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", agent_base_url: "" },
+        custom: { base_url: "", model: "", agent_base_url: "" },
+    };
+
+    function getDefaultDates() {
+        const today = new Date();
+        const oneMonthAgo = new Date(today);
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+        const fmt = d => d.toISOString().split('T')[0];
+        return { begin: fmt(oneMonthAgo), end: fmt(today) };
+    }
+
+    function setUsername(username) {
+        currentUser = username;
+        document.getElementById("displayUsername").textContent = username;
+    }
+
+    async function doLogin() {
+        const username = document.getElementById("loginUsername").value.trim();
+        const password = document.getElementById("loginPassword").value.trim();
+        const errEl = document.getElementById("loginError");
+        const btn = document.getElementById("loginBtn");
+
+        if (!username) { errEl.textContent = "请输入用户名"; errEl.style.display = "block"; return; }
+        if (!password || password.length !== 6 || !/^\d{6}$/.test(password)) {
+            errEl.textContent = "请输入6位数字密码";
+            errEl.style.display = "block";
+            return;
+        }
+
+        errEl.style.display = "none";
+        btn.disabled = true;
+        btn.textContent = "登录中...";
+
+        try {
+            const res = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                errEl.textContent = data.detail || "登录失败";
+                errEl.style.display = "block";
+                return;
+            }
+            setUsername(username);
+            sessionStorage.setItem("username", username);
+            sessionStorage.setItem("loggedIn", "true");
+            showApp();
+        } catch (e) {
+            errEl.textContent = "网络错误: " + e.message;
+            errEl.style.display = "block";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "登 录";
+        }
+    }
+
+    function doLogout() {
+        currentUser = null;
+        sessionStorage.removeItem("username");
+        sessionStorage.removeItem("loggedIn");
+        document.getElementById("loginPage").style.display = "flex";
+        document.getElementById("appPage").style.display = "none";
+        document.getElementById("loginPassword").value = "";
+    }
+
+    function showApp() {
+        document.getElementById("loginPage").style.display = "none";
+        document.getElementById("appPage").style.display = "block";
+        const dates = getDefaultDates();
+        document.getElementById("beginDate").value = dates.begin;
+        document.getElementById("endDate").value = dates.end;
+        loadAllConfig();
+    }
+
+    function navigateTo(page) {
+        document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+        document.querySelector(`.nav a[data-page="${page}"]`).classList.add('active');
+        document.querySelectorAll('#appPage > .container').forEach(c => c.classList.remove('active'));
+        document.getElementById(`page-${page}`).classList.add('active');
+        window.location.hash = page;
+    }
+
+    window.addEventListener('hashchange', () => {
+        const hash = window.location.hash.replace('#', '') || 'home';
+        if (['home', 'config', 'framework', 'agent'].includes(hash)) {
+            navigateTo(hash);
+        }
+    });
+
+    document.getElementById("loginPassword").addEventListener("keydown", e => {
+        if (e.key === "Enter") doLogin();
+    });
+
+    document.querySelectorAll('input[name="providerMode"]').forEach(radio => {
+        radio.addEventListener("change", () => {
+            document.getElementById("agentUrlRow").style.display = radio.value === "agent" ? "block" : "none";
+        });
+    });
+
+    async function loadAllConfig() {
+        await Promise.all([loadLLMConfig(), loadFramework(), loadPrompt()]);
+    }
+
+    function getProviderMode() {
+        const checked = document.querySelector('input[name="providerMode"]:checked');
+        return checked ? checked.value : "standard";
+    }
+
+    function onProviderChange() {
+        const provider = document.getElementById("llmProvider").value;
+        const preset = providerPresets[provider];
+        if (preset) {
+            if (preset.base_url) document.getElementById("llmBaseUrl").value = preset.base_url;
+            if (preset.model) document.getElementById("llmModel").value = preset.model;
+            if (preset.agent_base_url) document.getElementById("agentBaseUrl").value = preset.agent_base_url;
+        }
+    }
+
+    async function saveLLMConfig() {
+        if (!currentUser) return;
+        const data = {
+            provider: document.getElementById("llmProvider").value,
+            api_key: document.getElementById("llmApiKey").value,
+            base_url: document.getElementById("llmBaseUrl").value,
+            model: document.getElementById("llmModel").value,
+            temperature: parseFloat(document.getElementById("llmTemperature").value) || 0.3,
+            max_tokens: parseInt(document.getElementById("llmMaxTokens").value) || 4096,
+            provider_mode: getProviderMode(),
+            agent_base_url: document.getElementById("agentBaseUrl").value,
+            enable_thinking: document.getElementById("enableThinking").checked,
+            reasoning_effort: document.getElementById("reasoningEffort").value,
+        };
+        try {
+            const res = await fetch("/api/llm/config?username=" + encodeURIComponent(currentUser), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data),
+            });
+            if (res.ok) {
+                document.getElementById("llmStatus").textContent = "✅ 配置已保存";
+                setTimeout(() => { document.getElementById("llmStatus").textContent = ""; }, 2000);
+            } else {
+                const err = await res.json();
+                document.getElementById("llmStatus").textContent = "❌ " + (err.detail || "保存失败");
+            }
+        } catch (e) {
+            document.getElementById("llmStatus").textContent = "❌ 保存失败";
+        }
+    }
+
+    async function loadLLMConfig() {
+        if (!currentUser) return;
+        try {
+            const res = await fetch("/api/llm/config?username=" + encodeURIComponent(currentUser));
+            if (!res.ok) return;
+            const cfg = await res.json();
+            document.getElementById("llmProvider").value = cfg.provider || "deepseek";
+            document.getElementById("llmBaseUrl").value = cfg.base_url || "";
+            document.getElementById("llmModel").value = cfg.model || "";
+            document.getElementById("llmApiKey").value = cfg.api_key || "";
+            document.getElementById("llmTemperature").value = cfg.temperature ?? 0.3;
+            document.getElementById("llmMaxTokens").value = cfg.max_tokens ?? 4096;
+            document.getElementById("agentBaseUrl").value = cfg.agent_base_url || "";
+            document.getElementById("enableThinking").checked = cfg.enable_thinking !== false;
+            document.getElementById("reasoningEffort").value = cfg.reasoning_effort || "high";
+            const mode = cfg.provider_mode || "standard";
+            document.querySelectorAll('input[name="providerMode"]').forEach(r => {
+                r.checked = r.value === mode;
+            });
+            document.getElementById("agentUrlRow").style.display = mode === "agent" ? "block" : "none";
+        } catch (e) { /* 忽略 */ }
+    }
+
+    async function loadFramework() {
+        if (!currentUser) return;
+        try {
+            const res = await fetch("/api/framework?username=" + encodeURIComponent(currentUser));
+            if (!res.ok) return;
+            const fw = await res.json();
+            const w = fw.weights || fw;
+            document.getElementById("fw_w1").value = w.dim1_event_nature ?? 30;
+            document.getElementById("fw_w2").value = w.dim2_surprise ?? 25;
+            document.getElementById("fw_w3").value = w.dim3_financial ?? 20;
+            document.getElementById("fw_w4").value = w.dim4_moat ?? 15;
+            document.getElementById("fw_w5").value = w.dim5_market ?? 10;
+            autoBalanceWeights(undefined);
+        } catch (e) { /* 忽略 */ }
+    }
+
+    function autoBalanceWeights(changedIdx) {
+        const ids = ["fw_w1", "fw_w2", "fw_w3", "fw_w4", "fw_w5"];
+        const total = ids.reduce((s, id) => s + (parseInt(document.getElementById(id).value) || 0), 0);
+        const sumEl = document.getElementById("fwWeightSum");
+        if (sumEl) {
+            sumEl.textContent = `权重合计: ${total}% ${total === 100 ? '✅' : '(应为100%)'}`;
+            sumEl.style.color = total === 100 ? '#0f9d58' : '#d4351c';
+        }
+    }
+
+    async function saveFramework() {
+        if (!currentUser) return;
+        const framework = {
+            weights: {
+                dim1_event_nature: parseInt(document.getElementById("fw_w1").value) || 30,
+                dim2_surprise: parseInt(document.getElementById("fw_w2").value) || 25,
+                dim3_financial: parseInt(document.getElementById("fw_w3").value) || 20,
+                dim4_moat: parseInt(document.getElementById("fw_w4").value) || 15,
+                dim5_market: parseInt(document.getElementById("fw_w5").value) || 10,
+            },
+        };
+
+        try {
+            const res = await fetch("/api/framework?username=" + encodeURIComponent(currentUser), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ framework }),
+            });
+            if (res.ok) {
+                document.getElementById("fwStatus").textContent = "✅ 权重已保存";
+                setTimeout(() => { document.getElementById("fwStatus").textContent = ""; }, 2000);
+            } else {
+                const err = await res.json();
+                document.getElementById("fwStatus").textContent = "❌ " + (err.detail || "保存失败");
+            }
+        } catch (e) {
+            document.getElementById("fwStatus").textContent = "❌ 保存失败";
+        }
+    }
+
+    async function savePrompt() {
+        if (!currentUser) return;
+        const prompt = document.getElementById("promptEditor").value;
+        try {
+            const res = await fetch("/api/prompt?username=" + encodeURIComponent(currentUser), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt }),
+            });
+            if (res.ok) {
+                document.getElementById("promptStatus").textContent = "✅ Prompt 已保存";
+                setTimeout(() => { document.getElementById("promptStatus").textContent = ""; }, 2000);
+            } else {
+                const err = await res.json();
+                document.getElementById("promptStatus").textContent = "❌ " + (err.detail || "保存失败");
+            }
+        } catch (e) {
+            document.getElementById("promptStatus").textContent = "❌ 保存失败";
+        }
+    }
+
+    async function loadPrompt() {
+        if (!currentUser) return;
+        try {
+            const res = await fetch("/api/prompt?username=" + encodeURIComponent(currentUser));
+            if (!res.ok) return;
+            const data = await res.json();
+            document.getElementById("promptEditor").value = data.prompt || "";
+        } catch (e) { /* 忽略 */ }
+    }
+
+    function formatDate(d) {
+        return d.replace(/-/g, "");
+    }
+
+    let lastSecurity = "";
+
+    function search() {
+        const security = document.getElementById("security").value.trim();
+        const beginDate = document.getElementById("beginDate").value;
+        const endDate = document.getElementById("endDate").value;
+        const symbol = document.getElementById("symbol").value;
+        const sortOrder = document.getElementById("sortOrder").value;
+        const errorBox = document.getElementById("errorBox");
+
+        if (!security) { showError("请输入企业代码"); return; }
+        if (!beginDate) { showError("请选择起始日期"); return; }
+        if (!endDate) { showError("请选择结束日期"); return; }
+
+        hideMessages();
+        lastParams = { security, begin_date: formatDate(beginDate), end_date: formatDate(endDate), symbol, sort_order: sortOrder, username: currentUser || "" };
+        lastSecurity = security;
+
+        const btn = document.getElementById("searchBtn");
+        btn.disabled = true;
+        btn.textContent = "查询中...";
+
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = '<tr><td colspan="8"><div class="loading">正在加载数据</div></td></tr>';
+        document.getElementById("resultCard").style.display = "block";
+        document.getElementById("scoreBtn").disabled = true;
+        allData = [];
+
+        const params = new URLSearchParams(lastParams);
+        fetch("/api/announcements?" + params.toString())
+            .then(res => res.json())
+            .then(json => {
+                if (json.detail) throw new Error(json.detail);
+                allData = json.data;
+                renderTable();
+                const hasScores = allData.some(r => r._score_detail);
+                if (hasScores) {
+                    updateTrendChart();
+                } else {
+                    document.getElementById("trendPanel").style.display = "none";
+                }
+                document.getElementById("scoreDetailPanel").style.display = "none";
+            })
+            .catch(err => {
+                showError("查询失败: " + err.message);
+                tbody.innerHTML = "";
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = "🔍 查询公告";
+            });
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        const countEl = document.getElementById("resultCount");
+        const scoreBtn = document.getElementById("scoreBtn");
+        const selectAll = document.getElementById("selectAll");
+        selectAll.checked = false;
+
+        if (!allData || allData.length === 0) {
+            countEl.innerHTML = "";
+            tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="icon">📭</div>未查询到公告数据</div></td></tr>';
+            scoreBtn.disabled = true;
+            return;
+        }
+
+        countEl.innerHTML = '共查询到 <strong>' + allData.length + '</strong> 条公告';
+        scoreBtn.disabled = false;
+
+        tbody.innerHTML = allData.map((row, i) => {
+            const score = row.score;
+            let scoreHtml = '<span class="score-cell">-</span>';
+            if (score !== null && score !== undefined) {
+                const cls = score > 0 ? "score-positive" : score < 0 ? "score-negative" : "score-neutral";
+                const sign = score > 0 ? "+" : "";
+                scoreHtml = `<span class="score-cell ${cls}" onclick="openScoreModal(${i})">${sign}${score}</span>`;
+            }
+
+            return `
+            <tr data-index="${i}">
+                <td class="cb-col"><input type="checkbox" class="row-checkbox" onchange="updateSelectAll()"></td>
+                <td>${escHtml(row.stock_code || "")}</td>
+                <td>${escHtml(row.company_name || "")}</td>
+                <td class="score-col">${scoreHtml}</td>
+                <td>${escHtml(row.title || "")}</td>
+                <td>${escHtml(row.notice_type || "")}</td>
+                <td>${escHtml(row.notice_date || "")}</td>
+                <td>${row.url ? '<a href="' + escAttr(row.url) + '" target="_blank" rel="noopener">查看原文</a>' : ""}</td>
+            </tr>`;
+        }).join("");
+    }
+
+    function toggleSelectAll() {
+        const checked = document.getElementById("selectAll").checked;
+        document.querySelectorAll(".row-checkbox").forEach(cb => { cb.checked = checked; });
+    }
+
+    function updateSelectAll() {
+        const all = document.querySelectorAll(".row-checkbox");
+        const checked = document.querySelectorAll(".row-checkbox:checked");
+        document.getElementById("selectAll").checked = all.length > 0 && checked.length === all.length;
+    }
+
+    function getSelectedAnnouncements() {
+        const checked = document.querySelectorAll(".row-checkbox:checked");
+        return Array.from(checked).map(cb => {
+            const row = cb.closest("tr");
+            const idx = parseInt(row.dataset.index);
+            return allData[idx];
+        });
+    }
+
+    let lastScoreResults = [];
+
+    async function scoreSelected() {
+        const selected = getSelectedAnnouncements();
+        if (selected.length === 0) {
+            showError("请至少选择一条公告进行评分");
+            return;
+        }
+
+        if (!document.getElementById("llmApiKey").value.trim()) {
+            showError("请先在「大模型配置」中填写 API Key");
+            return;
+        }
+
+        await saveLLMConfig();
+        await saveFramework();
+        await savePrompt();
+
+        const scoreBtn = document.getElementById("scoreBtn");
+        scoreBtn.disabled = true;
+        scoreBtn.textContent = "评分中...";
+        hideMessages();
+        document.getElementById("scoreDetailPanel").style.display = "none";
+        document.getElementById("trendPanel").style.display = "none";
+
+        const total = selected.length;
+        let processedCount = 0;
+        let results = [];
+
+        const progressDiv = document.getElementById("scoreProgress");
+        const progressText = document.getElementById("scoreProgressText");
+        const progressFill = document.getElementById("scoreProgressFill");
+        progressDiv.style.display = "block";
+        progressText.textContent = `正在评分 0 / ${total} 条公告...`;
+        progressFill.style.width = "0%";
+
+        const toSend = selected.map(a => ({
+            stock_code: a.stock_code || "",
+            company_name: a.company_name || "",
+            title: a.title || "",
+            notice_type: a.notice_type || "",
+            notice_date: a.notice_date || "",
+            url: a.url || "",
+        }));
+
+        try {
+            const res = await fetch("/api/llm/score?username=" + encodeURIComponent(currentUser), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ announcements: toSend }),
+            });
+
+            if (!res.ok) {
+                const errText = await res.text();
+                let errMsg = errText;
+                try { const j = JSON.parse(errText); errMsg = j.detail || errText; } catch (_) {}
+                throw new Error(errMsg);
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+
+                for (const line of lines) {
+                    if (!line.startsWith("data: ")) continue;
+                    const jsonStr = line.substring(6);
+                    try {
+                        const r = JSON.parse(jsonStr);
+                        if (r.done) {
+                            processedCount = total;
+                            const okCount = r.ok_count || 0;
+                            const failCount = r.fail_count || 0;
+                            if (failCount > 0) {
+                                progressText.textContent = `⚠️ 评分完成：成功 ${okCount} 条，失败 ${failCount} 条`;
+                            } else {
+                                progressText.textContent = `✅ 评分完成！共评分 ${okCount} 条公告`;
+                            }
+                            progressFill.style.width = "100%";
+                            continue;
+                        }
+                        results.push(r);
+                        processedCount = results.length;
+
+                        const originalIdx = selected[r.index] ? allData.indexOf(selected[r.index]) : -1;
+                        if (originalIdx >= 0) {
+                            allData[originalIdx].score = r.composite_score;
+                            allData[originalIdx]._score_detail = {
+                                dim1_score: r.dim1_score,
+                                dim1_reason: r.dim1_reason,
+                                dim2_score: r.dim2_score,
+                                dim2_reason: r.dim2_reason,
+                                dim3_score: r.dim3_score,
+                                dim3_reason: r.dim3_reason,
+                                dim4_score: r.dim4_score,
+                                dim4_reason: r.dim4_reason,
+                                dim5_score: r.dim5_score,
+                                dim5_reason: r.dim5_reason,
+                                match_multiplier: r.match_multiplier,
+                                match_reason: r.match_reason,
+                                confidence: r.confidence,
+                                confidence_level: r.confidence_level,
+                                risk_warnings: r.risk_warnings,
+                                dim3b_signals: r.dim3b_signals,
+                                summary: r.summary,
+                                _parsed_ok: r._parsed_ok,
+                                _raw_response: r._raw_response || "",
+                                _url_status: r._url_status || "",
+                                _url_content_length: r._url_content_length || 0,
+                                _prompt_length: r._prompt_length || 0,
+                                _prompt_preview: r._prompt_preview || "",
+                                _error: r._error || "",
+                            };
+                        }
+
+                        progressText.textContent = `正在评分 ${processedCount} / ${total} 条公告...`;
+                        progressFill.style.width = (processedCount / total * 100) + "%";
+                        renderTable();
+                    } catch (parseErr) {
+                        console.warn("SSE parse error:", parseErr, jsonStr);
+                    }
+                }
+            }
+
+            buildScoreDetailCards(results);
+            document.getElementById("scoreDetailPanel").style.display = "block";
+
+            saveScoresToBackend();
+            updateTrendChart();
+
+            setTimeout(() => { progressDiv.style.display = "none"; }, 8000);
+
+        } catch (err) {
+            showError("评分失败: " + err.message);
+            progressDiv.style.display = "none";
+        } finally {
+            scoreBtn.disabled = false;
+            scoreBtn.textContent = "🧠 AI 评分（选中）";
+        }
+    }
+
+    function buildScoreDetailCards(results) {
+        const grid = document.getElementById("scoreDetailGrid");
+        grid.innerHTML = results.map((r, idx) => {
+            const isOk = r._parsed_ok !== false;
+            const score = r.composite_score;
+            const scoreCls = score > 0 ? "score-positive" : score < 0 ? "score-negative" : "score-neutral";
+            const sign = score > 0 ? "+" : "";
+            const signals = r.dim3b_signals || {};
+            const signalLabels = { ocf_to_netprofit: "经营现金流/净利润", ar_to_revenue: "应收/营收", inventory_to_sales: "存货/销售", deducted_to_parent: "扣非/归母", gross_margin_trend: "毛利率趋势" };
+
+            let signalHtml = "";
+            if (Object.keys(signals).length) {
+                signalHtml = '<div class="score-signals">' + Object.entries(signals).map(([k, v]) => {
+                    const cls = v === "green" ? "signal-green" : v === "yellow" ? "signal-yellow" : "signal-red";
+                    return `<span class="score-signal-item ${cls}">${signalLabels[k] || k}: ${v}</span>`;
+                }).join("") + "</div>";
+            }
+
+            return `
+            <div class="score-card">
+                <div class="score-card-header" style="background:${isOk ? '#fafafa' : '#fff5f5'}">
+                    <h4>#${idx + 1} ${escHtml((r.title || "").substring(0, 80))}</h4>
+                    <div class="score-card-score ${scoreCls}">${sign}${score}</div>
+                </div>
+                <div class="score-card-body">
+                    ${!isOk ? `<div style="color:#c62828;font-size:12px;margin-bottom:8px;">⚠ ${escHtml(r._error || '解析失败')}</div>` : ""}
+                    <div class="score-meta-row">
+                        <span>3P: ${escHtml(r.dim1_3p_level || 'N/A')}</span>
+                        <span>护城河: ${escHtml(r.dim4_moat_type || 'N/A')}</span>
+                        <span>预期差方法: ${escHtml(r.dim2_method || 'N/A')}</span>
+                    </div>
+                    <div class="score-dim-card">
+                        <div class="dim-header"><span class="dim-name">D1 叙事可信度</span><span class="dim-score" style="color:${r.dim1_score < 0 ? '#0f9d58' : '#d4351c'}">${r.dim1_score}</span></div>
+                        <div class="dim-reason">${escHtml((r.dim1_reason || '').substring(0, 200))}${(r.dim1_reason||'').length > 200 ? '...' : ''}</div>
+                    </div>
+                    <div class="score-dim-card">
+                        <div class="dim-header"><span class="dim-name">D2 预期差</span><span class="dim-score" style="color:${r.dim2_score < 0 ? '#0f9d58' : '#d4351c'}">${r.dim2_score}</span></div>
+                        <div class="dim-reason">${escHtml((r.dim2_reason || '').substring(0, 180))}${(r.dim2_reason||'').length > 180 ? '...' : ''}</div>
+                    </div>
+                    <div class="score-dim-card">
+                        <div class="dim-header"><span class="dim-name">D3 量化+质量</span><span class="dim-score" style="color:${r.dim3_score < 0 ? '#0f9d58' : '#d4351c'}">${r.dim3_score}</span></div>
+                        <div class="dim-reason">${escHtml((r.dim3_reason || '').substring(0, 180))}${(r.dim3_reason||'').length > 180 ? '...' : ''}</div>
+                        ${signalHtml}
+                    </div>
+                    <div class="score-dim-card">
+                        <div class="dim-header"><span class="dim-name">D4 护城河</span><span class="dim-score" style="color:${r.dim4_score < 0 ? '#0f9d58' : '#d4351c'}">${r.dim4_score}</span></div>
+                        <div class="dim-reason">${escHtml((r.dim4_reason || '').substring(0, 150))}${(r.dim4_reason||'').length > 150 ? '...' : ''}</div>
+                    </div>
+                    <div class="score-dim-card">
+                        <div class="dim-header"><span class="dim-name">D5 市场环境</span><span class="dim-score" style="color:${r.dim5_score > 0 ? '#d4351c' : r.dim5_score < 0 ? '#0f9d58' : '#888'}">${r.dim5_score}</span></div>
+                        <div class="dim-reason">${escHtml((r.dim5_reason || '').substring(0, 150))}${(r.dim5_reason||'').length > 150 ? '...' : ''}</div>
+                    </div>
+                    <div class="score-meta-row">
+                        <span>匹配度 ×${r.match_multiplier || 1.0}</span>
+                        <span>置信度 ${r.confidence || 'N/A'}/100 (${r.confidence_level || 'N/A'})</span>
+                    </div>
+                    ${r.match_reason ? `<div style="font-size:12px;color:#888;margin:4px 0;">${escHtml(r.match_reason.substring(0, 120))}</div>` : ""}
+                    ${r.risk_warnings ? `<div class="score-risk-box">⚠ ${escHtml(r.risk_warnings)}</div>` : ""}
+                    ${r.summary ? `<div class="score-summary-box">📌 ${escHtml(r.summary)}</div>` : ""}
+                    ${r._prompt_preview ? `
+                    <details style="margin-top:8px;font-size:12px;">
+                        <summary style="cursor:pointer;color:#888;">📤 Prompt / 📥 LLM原始返回</summary>
+                        <pre style="background:#1e1e1e;color:#d4d4d4;padding:10px;border-radius:6px;font-size:11px;max-height:200px;overflow:auto;white-space:pre-wrap;">${escHtml(r._prompt_preview)}\n\n--- LLM响应 ---\n${escHtml(r._raw_response || '')}</pre>
+                    </details>` : ""}
+                </div>
+            </div>`;
+        }).join("");
+    }
+
+    function saveScoresToBackend() {
+        if (!currentUser || !lastSecurity) return;
+        const scores = {};
+        for (const row of allData) {
+            if (row.score !== null && row.score !== undefined && row.url) {
+                const detail = Object.assign({}, row._score_detail);
+                detail.composite_score = row.score;
+                scores[row.url] = detail;
+            }
+        }
+        fetch(`/api/scores?username=${encodeURIComponent(currentUser)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ security: lastSecurity, scores }),
+        }).catch(() => {});
+    }
+
+    function openScoreModal(index) {
+        const row = allData[index];
+        if (!row || !row._score_detail) return;
+        const d = row._score_detail;
+        const score = row.score;
+        const cls = score > 0 ? "score-positive" : score < 0 ? "score-negative" : "score-neutral";
+        const sign = score > 0 ? "+" : "";
+        const signals = d.dim3b_signals || {};
+        const signalLabels = { ocf_to_netprofit: "经营现金流/净利润", ar_to_revenue: "应收/营收", inventory_to_sales: "存货/销售", deducted_to_parent: "扣非/归母", gross_margin_trend: "毛利率趋势" };
+        let signalHtml = Object.keys(signals).length ? '<div class="score-signals">' + Object.entries(signals).map(([k, v]) => {
+            const sc = v === "green" ? "signal-green" : v === "yellow" ? "signal-yellow" : "signal-red";
+            return `<span class="score-signal-item ${sc}">${signalLabels[k] || k}: ${v}</span>`;
+        }).join("") + "</div>" : "";
+
+        document.getElementById("scoreModalContent").innerHTML = `
+            <button class="close-btn" onclick="document.getElementById('scoreModalOverlay').classList.remove('show')">×</button>
+            <h2>${escHtml(row.title || "")}</h2>
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+                <div class="score-card-score ${cls}" style="font-size:32px;">${sign}${score}</div>
+                <span style="font-size:12px;color:#888;">${escHtml(row.notice_date || "")} · ${escHtml(row.notice_type || "")}</span>
+            </div>
+            <div class="score-meta-row">
+                <span>3P: ${escHtml(d.dim1_3p_level || 'N/A')}</span>
+                <span>护城河: ${escHtml(d.dim4_moat_type || 'N/A')}</span>
+                <span>预期差方法: ${escHtml(d.dim2_method || 'N/A')}</span>
+                <span>匹配置信度: ${d.confidence || 'N/A'}/100 (${d.confidence_level || 'N/A'})</span>
+                <span>匹配乘数: ×${d.match_multiplier || 1.0}</span>
+            </div>
+            <div class="score-dim-card">
+                <div class="dim-header"><span class="dim-name">D1 叙事可信度（权重30%）</span><span class="dim-score" style="color:${d.dim1_score < 0 ? '#0f9d58' : '#d4351c'}">${d.dim1_score}</span></div>
+                <div class="dim-reason">${escHtml(d.dim1_reason || '')}</div>
+            </div>
+            <div class="score-dim-card">
+                <div class="dim-header"><span class="dim-name">D2 预期差（权重25%）</span><span class="dim-score" style="color:${d.dim2_score < 0 ? '#0f9d58' : '#d4351c'}">${d.dim2_score}</span></div>
+                <div class="dim-reason">${escHtml(d.dim2_reason || '')}</div>
+            </div>
+            <div class="score-dim-card">
+                <div class="dim-header"><span class="dim-name">D3 量化+质量（权重20%）</span><span class="dim-score" style="color:${d.dim3_score < 0 ? '#0f9d58' : '#d4351c'}">${d.dim3_score}</span></div>
+                <div class="dim-reason">${escHtml(d.dim3_reason || '')}</div>
+                ${signalHtml}
+            </div>
+            <div class="score-dim-card">
+                <div class="dim-header"><span class="dim-name">D4 护城河（权重15%）</span><span class="dim-score" style="color:${d.dim4_score < 0 ? '#0f9d58' : '#d4351c'}">${d.dim4_score}</span></div>
+                <div class="dim-reason">${escHtml(d.dim4_reason || '')}</div>
+            </div>
+            <div class="score-dim-card">
+                <div class="dim-header"><span class="dim-name">D5 市场环境（权重10%）</span><span class="dim-score" style="color:${d.dim5_score > 0 ? '#d4351c' : d.dim5_score < 0 ? '#0f9d58' : '#888'}">${d.dim5_score}</span></div>
+                <div class="dim-reason">${escHtml(d.dim5_reason || '')}</div>
+            </div>
+            ${d.match_reason ? `<div style="background:#fafafa;border:1px solid #eee;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:13px;color:#666;"><strong>交叉验证 · 叙事-数字匹配度:</strong> ${escHtml(d.match_reason)}</div>` : ""}
+            ${d.risk_warnings ? `<div class="score-risk-box" style="font-size:13px;">${escHtml(d.risk_warnings)}</div>` : ""}
+            ${d.summary ? `<div class="score-summary-box" style="font-size:13px;">${escHtml(d.summary)}</div>` : ""}
+        `;
+        document.getElementById("scoreModalOverlay").classList.add("show");
+    }
+
+    function updateTrendChart() {
+        if (!currentUser || !lastSecurity || !lastParams) return;
+        const panel = document.getElementById("trendPanel");
+        const canvas = document.getElementById("trendCanvas");
+        const noData = document.getElementById("trendNoData");
+        panel.style.display = "block";
+
+        const params = new URLSearchParams({
+            security: lastSecurity,
+            begin_date: lastParams.begin_date,
+            end_date: lastParams.end_date,
+            username: currentUser,
+        });
+
+        fetch("/api/trend?" + params.toString())
+            .then(res => res.json())
+            .then(data => {
+                const trend = data.trend || [];
+                if (trend.length === 0) {
+                    noData.style.display = "block";
+                    canvas.style.display = "none";
+                    return;
+                }
+                noData.style.display = "none";
+                canvas.style.display = "block";
+
+                const W = canvas.parentElement.clientWidth - 32;
+                canvas.width = Math.max(W, 600) * 2;
+                canvas.height = 300 * 2;
+                const ctx = canvas.getContext("2d");
+                ctx.scale(2, 2);
+                const cw = canvas.width / 2;
+                const ch = canvas.height / 2;
+                const pad = { top: 20, right: 30, bottom: 50, left: 60 };
+                const pw = cw - pad.left - pad.right;
+                const ph = ch - pad.top - pad.bottom;
+
+                ctx.clearRect(0, 0, cw, ch);
+
+                const scores = trend.map(t => t.composite_score);
+                const minS = Math.min(-50, ...scores);
+                const maxS = Math.max(50, ...scores);
+                const range = maxS - minS || 100;
+
+                const xScale = (i) => pad.left + (i / Math.max(trend.length - 1, 1)) * pw;
+                const yScale = (v) => pad.top + ph - ((v - minS) / range) * ph;
+
+                ctx.strokeStyle = "#e0e0e0";
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= 4; i++) {
+                    const y = pad.top + (ph / 4) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(pad.left, y);
+                    ctx.lineTo(cw - pad.right, y);
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = "#bbb";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                const zeroY = yScale(0);
+                ctx.setLineDash([4, 4]);
+                ctx.moveTo(pad.left, zeroY);
+                ctx.lineTo(cw - pad.right, zeroY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = "#666";
+                ctx.font = "10px sans-serif";
+                ctx.textAlign = "right";
+                for (let i = 0; i <= 4; i++) {
+                    const v = minS + (range / 4) * i;
+                    ctx.fillText(Math.round(v), pad.left - 6, yScale(v) + 3);
+                }
+
+                ctx.fillStyle = "#888";
+                ctx.textAlign = "center";
+                const labelStep = Math.max(1, Math.floor(trend.length / 8));
+                trend.forEach((t, i) => {
+                    if (i % labelStep === 0 || i === trend.length - 1) {
+                        ctx.save();
+                        ctx.translate(xScale(i), ch - pad.bottom + 14);
+                        ctx.rotate(-0.5);
+                        ctx.fillText(t.notice_date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$2/$3"), 0, 0);
+                        ctx.restore();
+                    }
+                });
+
+                trend.forEach((t, i) => {
+                    const x = xScale(i), y = yScale(t.composite_score);
+                    ctx.fillStyle = t.composite_score > 0 ? "#d4351c" : t.composite_score < 0 ? "#0f9d58" : "#aaa";
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#fff";
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.fillStyle = "#333";
+                    ctx.font = "bold 10px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText((t.composite_score > 0 ? "+" : "") + t.composite_score, x, y - 10);
+                });
+
+                for (let i = 1; i < trend.length; i++) {
+                    const x1 = xScale(i - 1), y1 = yScale(trend[i - 1].composite_score);
+                    const x2 = xScale(i), y2 = yScale(trend[i].composite_score);
+                    ctx.strokeStyle = "#ccc";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                }
+            })
+            .catch(() => {});
+    }
+
+    function exportData(fmt) {
+        if (!lastParams) { alert("请先查询公告数据"); return; }
+        const params = new URLSearchParams({ ...lastParams, fmt });
+        window.open("/api/announcements/export?" + params.toString(), "_blank");
+    }
+
+    function showError(msg) {
+        const box = document.getElementById("errorBox");
+        box.style.display = "block";
+        box.textContent = msg;
+        document.getElementById("successBox").style.display = "none";
+    }
+
+    function hideMessages() {
+        document.getElementById("errorBox").style.display = "none";
+        document.getElementById("successBox").style.display = "none";
+    }
+
+    function escHtml(s) {
+        if (s === null || s === undefined) return "";
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function escAttr(s) {
+        if (s === null || s === undefined) return "";
+        return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    let agentChatHistory = [];
+
+    async function sendAgentMessage() {
+        const input = document.getElementById("agentChatInput");
+        const msg = input.value.trim();
+        if (!msg) return;
+        if (!currentUser) { alert("请先登录"); return; }
+
+        input.value = "";
+        appendAgentMessage("user", msg);
+
+        const loading = document.getElementById("agentChatLoading");
+        loading.style.display = "block";
+
+        try {
+            const res = await fetch("/api/agent/chat?username=" + encodeURIComponent(currentUser), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: msg, history: agentChatHistory }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "请求失败");
+            if (data.reply) {
+                appendAgentMessage("assistant", data.reply);
+            }
+            agentChatHistory = data.history || [];
+        } catch (e) {
+            appendAgentMessage("assistant", "❌ 错误: " + e.message);
+        } finally {
+            loading.style.display = "none";
+        }
+    }
+
+    function appendAgentMessage(role, content) {
+        const container = document.getElementById("agentChatMessages");
+        const div = document.createElement("div");
+        const isUser = role === "user";
+        div.style.cssText = `
+            margin-bottom:12px;display:flex;flex-direction:column;
+            align-items:${isUser ? 'flex-end' : 'flex-start'};
+        `;
+        const bubble = document.createElement("div");
+        bubble.style.cssText = `
+            max-width:80%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.6;
+            word-break:break-word;white-space:pre-wrap;
+            background:${isUser ? '#1a73e8' : '#fff'};
+            color:${isUser ? '#fff' : '#333'};
+            border:${isUser ? 'none' : '1px solid #e0e0e0'};
+            border-bottom-${isUser ? 'right' : 'left'}-radius:4px;
+        `;
+        bubble.textContent = content;
+        div.appendChild(bubble);
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function clearAgentChat() {
+        agentChatHistory = [];
+        document.getElementById("agentChatMessages").innerHTML = "";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+        const savedUser = sessionStorage.getItem("username");
+        const loggedIn = sessionStorage.getItem("loggedIn");
+        if (savedUser && loggedIn === "true") {
+            setUsername(savedUser);
+            showApp();
+        }
+        const hash = window.location.hash.replace('#', '') || 'home';
+        if (['home', 'config', 'framework', 'agent'].includes(hash) && loggedIn === "true") {
+            navigateTo(hash);
+        }
+    });
+</script>
+</body>
+</html>
